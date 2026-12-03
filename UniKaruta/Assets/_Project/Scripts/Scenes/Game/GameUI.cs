@@ -45,9 +45,9 @@ namespace UniKaruta.Scripts.Scenes.Game
             }
         }
 
-        public void AddCard(int cardId)
+        public void AddCard(int cardId, string text)
         {
-            var card = new Card(cardId);
+            var card = new Card(cardId, text);
             _cardField.Add(card);
             _disposables.Add(card.OnPointerDown.Subscribe(_ => _cardPointerDown.OnNext(cardId)));
         }

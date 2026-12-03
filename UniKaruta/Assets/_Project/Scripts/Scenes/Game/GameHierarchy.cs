@@ -22,6 +22,11 @@ namespace UniKaruta.Scripts.Scenes.Game
             return new GameUI(uiDocument.rootVisualElement);
         }
 
+        public void AddCard(int cardId)
+        {
+            UI.AddCard(cardId, Cards[cardId].DisplayName);
+        }
+
         public void OnReadingCueFired(CardData card)
         {
             UI.OnReadingCueFired(card.DisplayName);
