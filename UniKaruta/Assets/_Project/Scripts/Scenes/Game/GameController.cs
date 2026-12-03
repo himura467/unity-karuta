@@ -13,6 +13,9 @@ namespace UniKaruta.Scripts.Scenes.Game
             GameHierarchy hierarchy,
             CancellationToken cancelToken)
         {
+            service.SpawnMatchState(hierarchy.MatchStatePrefab);
+            await service.WaitForMatchStateAsync(cancelToken);
+
             var playerIds = service.GetActivePlayerIds().ToList();
             hierarchy.UI.InitPlayerDashboards(playerIds, service.GetPlayerScore, service.GetPlayerPenalty);
 
