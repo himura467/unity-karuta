@@ -19,7 +19,7 @@ namespace UniKaruta.Scripts.Scenes.Game
             service.SpawnCards(hierarchy.CardPrefab, hierarchy.Cards);
             await service.WaitForCardsAsync(cancelToken);
             foreach (var id in service.GetSpawnedCardIds())
-                hierarchy.UI.AddCard(id);
+                hierarchy.AddCard(id);
         }
 
         public override async UniTask Run(
