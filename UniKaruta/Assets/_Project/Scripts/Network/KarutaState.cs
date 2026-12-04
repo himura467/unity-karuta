@@ -5,7 +5,7 @@ namespace UniKaruta.Scripts.Network
 {
     public class KarutaState : NetworkBehaviour
     {
-        private const int MaxCards = 128;
+        public const int MaxCards = 128;
         private const int LockoutDurationTicks = 30;
         private const int ReadingCueDelayTicks = 60;
 
@@ -34,6 +34,7 @@ namespace UniKaruta.Scripts.Network
         public event Action<int> ReadingCueFired;
         public event Action<int, int> PlayerScoreChanged;
         public event Action<int, bool> PlayerPenaltyChanged;
+        public event Action<int, bool> CardTakenChanged;
 
         private int _lastFiredTargetCardId = -1;
 
@@ -62,6 +63,18 @@ namespace UniKaruta.Scripts.Network
                         {
                             if (previous[i] != current[i])
                                 PlayerScoreChanged?.Invoke(i, current[i]);
+                        }
+                        break;
+                    }
+                    case nameof(CardOwners):
+                    {
+                        var reader = GetArrayReader<PlayerRef>(nameof(CardOwners));
+                        var previous = reader.Read(previousBuffer);
+                        var current = reader.Read(currentBuffer);
+                        for (var i = 0; i < current.Length; i++)
+                        {
+                            if (previous[i] != current[i])
+                                CardTakenChanged?.Invoke(i, current[i] != PlayerRef.None);
                         }
                         break;
                     }

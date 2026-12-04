@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Fusion;
+using R3;
 using UniKaruta.Framework.Scripts.Scene;
 using UniKaruta.Scripts.Data;
 using UnityEngine;
@@ -25,9 +26,9 @@ namespace UniKaruta.Scripts.Scenes.Game
             return new GameUI(uiDocument.rootVisualElement);
         }
 
-        public void AddCard(int cardId)
+        public void AddCard(int cardId, Observable<bool> taken)
         {
-            UI.AddCard(cardId, Cards[cardId].DisplayName);
+            UI.AddCard(cardId, Cards[cardId].DisplayName, taken);
         }
 
         public void OnReadingCueFired(CardData card)
