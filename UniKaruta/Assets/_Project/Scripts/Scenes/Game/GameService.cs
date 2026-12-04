@@ -13,7 +13,6 @@ namespace UniKaruta.Scripts.Scenes.Game
     public class GameService : AbstractSceneService
     {
         private readonly NetworkRunner _runner;
-        private readonly GameNetworkCallbacks _networkCallbacks;
         private KarutaState _state;
 
         private readonly Subject<int> _readingCueFired = new();
@@ -23,7 +22,6 @@ namespace UniKaruta.Scripts.Scenes.Game
         public GameService(NetworkRunner runner)
         {
             _runner = runner;
-            _networkCallbacks = new GameNetworkCallbacks(runner);
             _playerScores = new ReactiveProperty<int>[PlayerRegistry.MaxPlayers];
             _playerPenalties = new ReactiveProperty<bool>[PlayerRegistry.MaxPlayers];
             for (var i = 0; i < PlayerRegistry.MaxPlayers; i++)
@@ -96,7 +94,7 @@ namespace UniKaruta.Scripts.Scenes.Game
                 yield return card.CardId;
         }
 
-        public void TakeCard(int cardId) => _networkCallbacks.SetInput(new KarutaInput { TargetCardId = cardId });
+        public void TakeCard(int cardId) => _state.RpcTakeCard(cardId);
 
         public override void Dispose()
         {
@@ -109,7 +107,6 @@ namespace UniKaruta.Scripts.Scenes.Game
             _readingCueFired.Dispose();
             foreach (var score in _playerScores) score.Dispose();
             foreach (var penalty in _playerPenalties) penalty.Dispose();
-            _networkCallbacks.Dispose();
             base.Dispose();
         }
     }
