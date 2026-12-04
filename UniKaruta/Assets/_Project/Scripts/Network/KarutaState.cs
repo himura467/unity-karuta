@@ -89,38 +89,34 @@ namespace UniKaruta.Scripts.Network
             CurrentTargetCardId = -1;
         }
 
-        private void HandleCardTakeInputs()
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority, TickAligned = false)]
+        public void RpcTakeCard(int cardId, RpcInfo info = default)
         {
-            foreach (var player in Runner.ActivePlayers)
+            var player = info.Source;
+            var playerIndex = player.AsIndex;
+            if (playerIndex >= PlayerRegistry.MaxPlayers)
             {
-                if (!Runner.TryGetInputForPlayer(player, out KarutaInput input)) continue;
+                UnityEngine.Debug.LogError($"Player {player} has out-of-range index {playerIndex}");
+                return;
+            }
+            if (Runner.Tick < PlayerLockoutUntilTick[playerIndex]) return;
 
-                var playerIndex = player.AsIndex;
-                if (playerIndex >= PlayerRegistry.MaxPlayers)
-                {
-                    UnityEngine.Debug.LogError($"Player {player} has out-of-range index {playerIndex}");
-                    continue;
-                }
-                if (Runner.Tick < PlayerLockoutUntilTick[playerIndex]) continue;
+            if (cardId < 0 || cardId >= CardCount)
+            {
+                UnityEngine.Debug.LogError($"Player {playerIndex} submitted out-of-range cardId {cardId}");
+                return;
+            }
+            if (CardOwners[cardId] != PlayerRef.None) return;
 
-                var cardId = input.TargetCardId;
-                if (cardId < 0 || cardId >= MaxCards)
-                {
-                    UnityEngine.Debug.LogError($"Player {playerIndex} submitted out-of-range cardId {cardId}");
-                    continue;
-                }
-                if (CardOwners[cardId] != PlayerRef.None) continue;
-
-                if (cardId == CurrentTargetCardId)
-                {
-                    CardOwners.Set(cardId, player);
-                    PlayerScores.Set(playerIndex, PlayerScores[playerIndex] + 1);
-                    AdvanceToNextPhrase();
-                }
-                else
-                {
-                    PlayerLockoutUntilTick.Set(playerIndex, Runner.Tick + LockoutDurationTicks);
-                }
+            if (cardId == CurrentTargetCardId)
+            {
+                CardOwners.Set(cardId, player);
+                PlayerScores.Set(playerIndex, PlayerScores[playerIndex] + 1);
+                AdvanceToNextPhrase();
+            }
+            else
+            {
+                PlayerLockoutUntilTick.Set(playerIndex, Runner.Tick + LockoutDurationTicks);
             }
         }
 
@@ -142,8 +138,6 @@ namespace UniKaruta.Scripts.Network
 
             if (CurrentTargetCardId < 0 && CardCount > 0)
                 AdvanceToNextPhrase();
-
-            HandleCardTakeInputs();
         }
     }
 }
