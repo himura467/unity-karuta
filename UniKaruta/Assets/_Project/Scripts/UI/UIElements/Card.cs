@@ -1,3 +1,4 @@
+using System;
 using R3;
 using UniKaruta.Framework.Scripts.UI.Extensions;
 using UnityEngine.UIElements;
@@ -38,6 +39,8 @@ namespace UniKaruta.Scripts.UI.UIElements
         public void SetTargeted(bool isTargeted) => EnableInClassList(TargetedModifierClassName, isTargeted);
 
         public void SetTaken(bool isTaken) => EnableInClassList(TakenModifierClassName, isTaken);
+
+        public IDisposable BindTaken(Observable<bool> taken) => taken.Subscribe(SetTaken);
 
         public new class UxmlFactory : UxmlFactory<Card, UxmlTraits> { }
 

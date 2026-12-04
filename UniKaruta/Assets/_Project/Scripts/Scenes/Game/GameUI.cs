@@ -45,11 +45,12 @@ namespace UniKaruta.Scripts.Scenes.Game
             }
         }
 
-        public void AddCard(int cardId, string text)
+        public void AddCard(int cardId, string text, Observable<bool> taken)
         {
             var card = new Card(cardId, text);
             _cardField.Add(card);
             _disposables.Add(card.OnPointerDown.Subscribe(_ => _cardPointerDown.OnNext(cardId)));
+            _disposables.Add(card.BindTaken(taken));
         }
 
         public override void Dispose()
