@@ -1,7 +1,6 @@
 using System;
 using Fusion;
 using UniKaruta.Framework.Scripts.Scene;
-using UniKaruta.Scripts.Network;
 using VContainer;
 
 namespace UniKaruta.Scripts.Scenes.Game
@@ -12,10 +11,9 @@ namespace UniKaruta.Scripts.Scenes.Game
             IObjectResolver objectResolver)
         {
             var runner = objectResolver.Resolve<NetworkRunner>();
-            var state = objectResolver.Resolve<KarutaState>();
             return (
                 new GameController(),
-                new GameService(runner, state),
+                new GameService(runner),
                 UnityEngine.Object.FindObjectOfType<GameHierarchy>
             );
         }

@@ -13,17 +13,16 @@ namespace UniKaruta.Scripts.Scenes.Game
     public class GameService : AbstractSceneService
     {
         private readonly NetworkRunner _runner;
-        private readonly KarutaState _state;
         private readonly GameNetworkCallbacks _networkCallbacks;
+        private KarutaState _state;
 
         private readonly Subject<int> _readingCueFired = new();
         private readonly ReactiveProperty<int>[] _playerScores;
         private readonly ReactiveProperty<bool>[] _playerPenalties;
 
-        public GameService(NetworkRunner runner, KarutaState state)
+        public GameService(NetworkRunner runner)
         {
             _runner = runner;
-            _state = state;
             _networkCallbacks = new GameNetworkCallbacks(runner);
             _playerScores = new ReactiveProperty<int>[PlayerRegistry.MaxPlayers];
             _playerPenalties = new ReactiveProperty<bool>[PlayerRegistry.MaxPlayers];
@@ -32,9 +31,6 @@ namespace UniKaruta.Scripts.Scenes.Game
                 _playerScores[i] = new ReactiveProperty<int>();
                 _playerPenalties[i] = new ReactiveProperty<bool>();
             }
-            _state.ReadingCueFired += HandleReadingCueFired;
-            _state.PlayerScoreChanged += HandlePlayerScoreChanged;
-            _state.PlayerPenaltyChanged += HandlePlayerPenaltyChanged;
         }
 
         public Observable<int> OnReadingCueFired => _readingCueFired;
@@ -44,6 +40,26 @@ namespace UniKaruta.Scripts.Scenes.Game
         private void HandleReadingCueFired(int cardId) => _readingCueFired.OnNext(cardId);
         private void HandlePlayerScoreChanged(int playerId, int score) => _playerScores[playerId].Value = score;
         private void HandlePlayerPenaltyChanged(int playerId, bool isInPenalty) => _playerPenalties[playerId].Value = isInPenalty;
+
+        public void SpawnMatchState(NetworkObject matchStatePrefab)
+        {
+            if (!_runner.IsSharedModeMasterClient) return;
+            _runner.Spawn(matchStatePrefab);
+        }
+
+        public async UniTask WaitForMatchStateAsync(CancellationToken cancelToken)
+        {
+            var states = new List<KarutaState>();
+            await UniTask.WaitUntil(() =>
+            {
+                _runner.GetAllBehaviours(states);
+                return states.Count > 0;
+            }, cancellationToken: cancelToken);
+            _state = states[0];
+            _state.ReadingCueFired += HandleReadingCueFired;
+            _state.PlayerScoreChanged += HandlePlayerScoreChanged;
+            _state.PlayerPenaltyChanged += HandlePlayerPenaltyChanged;
+        }
 
         public void SpawnCards(NetworkObject cardPrefab, IReadOnlyList<CardData> cards)
         {
@@ -84,9 +100,12 @@ namespace UniKaruta.Scripts.Scenes.Game
 
         public override void Dispose()
         {
-            _state.ReadingCueFired -= HandleReadingCueFired;
-            _state.PlayerScoreChanged -= HandlePlayerScoreChanged;
-            _state.PlayerPenaltyChanged -= HandlePlayerPenaltyChanged;
+            if (_state != null)
+            {
+                _state.ReadingCueFired -= HandleReadingCueFired;
+                _state.PlayerScoreChanged -= HandlePlayerScoreChanged;
+                _state.PlayerPenaltyChanged -= HandlePlayerPenaltyChanged;
+            }
             _readingCueFired.Dispose();
             foreach (var score in _playerScores) score.Dispose();
             foreach (var penalty in _playerPenalties) penalty.Dispose();

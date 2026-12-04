@@ -28,11 +28,19 @@ namespace UniKaruta.Scripts.Network
 
         public bool IsBelowMinimumPlayers => RegisteredPlayerCount < MinPlayers;
 
-        public override void Spawned() => Runner.AddCallbacks(this);
+        public override void Spawned()
+        {
+            Runner.AddCallbacks(this);
+            // Players who joined before this object spawned never reach OnPlayerJoined
+            foreach (var player in Runner.ActivePlayers)
+                Register(player);
+        }
 
         public override void Despawned(NetworkRunner runner, bool hasState) => runner.RemoveCallbacks(this);
 
-        void INetworkRunnerCallbacks.OnPlayerJoined(NetworkRunner runner, PlayerRef player)
+        void INetworkRunnerCallbacks.OnPlayerJoined(NetworkRunner runner, PlayerRef player) => Register(player);
+
+        private void Register(PlayerRef player)
         {
             if (!Object.HasStateAuthority) return;
             if (player.AsIndex >= MaxPlayers) return;

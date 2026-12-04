@@ -10,10 +10,13 @@ namespace UniKaruta.Scripts.Scenes.Game
     public class GameHierarchy : AbstractSceneHierarchy<GameUI>
     {
         [SerializeField]
+        private NetworkObject _matchStatePrefab;
+        [SerializeField]
         private NetworkObject _cardPrefab;
         [SerializeField]
         private CardDatabase _cardDatabase;
 
+        public NetworkObject MatchStatePrefab => _matchStatePrefab;
         public NetworkObject CardPrefab => _cardPrefab;
         public IReadOnlyList<CardData> Cards => _cardDatabase.Cards;
 

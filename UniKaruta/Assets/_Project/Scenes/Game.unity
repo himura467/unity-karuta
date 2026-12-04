@@ -167,6 +167,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aae64f354912d49b8b0db9942ebe691a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _matchStatePrefab: {fileID: 6999478304729488619, guid: 4a7ee85c50c49432790ce3ca3e1fb0d9, type: 3}
   _cardPrefab: {fileID: 5152457322844570304, guid: e66bf062d53ba49fb900a89785c56e31, type: 3}
   _cardDatabase: {fileID: 11400000, guid: 5d8a8012df4bc498ebed1830043af736, type: 2}
 --- !u!114 &984711045
