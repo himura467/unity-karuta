@@ -15,6 +15,7 @@ namespace UniKaruta.Scripts.Scenes.Game
         private readonly NetworkRunner _runner;
         private KarutaState _state;
 
+        private readonly ReactiveProperty<MatchPhase> _phase = new();
         private readonly Subject<int> _readingCueFired = new();
         private readonly ReactiveProperty<int>[] _playerScores;
         private readonly ReactiveProperty<bool>[] _playerPenalties;
@@ -35,20 +36,25 @@ namespace UniKaruta.Scripts.Scenes.Game
                 _cardsTaken[i] = new ReactiveProperty<bool>();
         }
 
+        public Observable<MatchPhase> Phase => _phase;
         public Observable<int> OnReadingCueFired => _readingCueFired;
         public Observable<int> GetPlayerScore(int playerId) => _playerScores[playerId];
         public Observable<bool> GetPlayerPenalty(int playerId) => _playerPenalties[playerId];
         public Observable<bool> GetCardTaken(int cardId) => _cardsTaken[cardId];
 
+        private void HandlePhaseChanged(MatchPhase phase) => _phase.Value = phase;
         private void HandleReadingCueFired(int cardId) => _readingCueFired.OnNext(cardId);
         private void HandlePlayerScoreChanged(int playerId, int score) => _playerScores[playerId].Value = score;
         private void HandlePlayerPenaltyChanged(int playerId, bool isInPenalty) => _playerPenalties[playerId].Value = isInPenalty;
         private void HandleCardTakenChanged(int cardId, bool isTaken) => _cardsTaken[cardId].Value = isTaken;
 
-        public void SpawnMatchState(NetworkObject matchStatePrefab)
+        public void SpawnMatchState(NetworkObject matchStatePrefab, int cardCount)
         {
             if (!_runner.IsSharedModeMasterClient) return;
-            _runner.Spawn(matchStatePrefab);
+            _runner.Spawn(matchStatePrefab, onBeforeSpawned: (runner, obj) =>
+            {
+                obj.GetComponent<KarutaState>().CardCount = cardCount;
+            });
         }
 
         public async UniTask WaitForMatchStateAsync(CancellationToken cancelToken)
@@ -60,6 +66,8 @@ namespace UniKaruta.Scripts.Scenes.Game
                 return states.Count > 0;
             }, cancellationToken: cancelToken);
             _state = states[0];
+            _state.PhaseChanged += HandlePhaseChanged;
+            _phase.Value = _state.Phase;
             _state.ReadingCueFired += HandleReadingCueFired;
             _state.PlayerScoreChanged += HandlePlayerScoreChanged;
             _state.PlayerPenaltyChanged += HandlePlayerPenaltyChanged;
@@ -77,7 +85,6 @@ namespace UniKaruta.Scripts.Scenes.Game
                     obj.GetComponent<NetworkCard>().CardId = cardId;
                 });
             }
-            _state.CardCount = cards.Count;
         }
 
         public async UniTask WaitForCardsAsync(CancellationToken cancelToken)
@@ -85,7 +92,7 @@ namespace UniKaruta.Scripts.Scenes.Game
             await UniTask.WaitUntil(() =>
             {
                 var cards = _runner.GetAllBehaviours<NetworkCard>();
-                return _state.CardCount > 0 && cards.Count == _state.CardCount;
+                return cards.Count == _state.CardCount;
             }, cancellationToken: cancelToken);
         }
 
@@ -107,11 +114,13 @@ namespace UniKaruta.Scripts.Scenes.Game
         {
             if (_state != null)
             {
+                _state.PhaseChanged -= HandlePhaseChanged;
                 _state.ReadingCueFired -= HandleReadingCueFired;
                 _state.PlayerScoreChanged -= HandlePlayerScoreChanged;
                 _state.PlayerPenaltyChanged -= HandlePlayerPenaltyChanged;
                 _state.CardTakenChanged -= HandleCardTakenChanged;
             }
+            _phase.Dispose();
             _readingCueFired.Dispose();
             foreach (var score in _playerScores) score.Dispose();
             foreach (var penalty in _playerPenalties) penalty.Dispose();

@@ -6,13 +6,20 @@ namespace UniKaruta.Scripts.Network
     public class KarutaState : NetworkBehaviour
     {
         public const int MaxCards = 128;
+        private const float CountdownDurationSeconds = 3f;
         private const int LockoutDurationTicks = 30;
         private const int ReadingCueDelayTicks = 60;
 
         [Networked]
+        public MatchPhase Phase { get; set; }
+
+        [Networked]
+        private TickTimer CountdownTimer { get; set; }
+
+        [Networked]
         public int CardCount { get; set; }
 
-        // -1 means no phrase is active yet
+        // -1 means no phrase is active
         [Networked]
         public int CurrentTargetCardId { get; set; }
 
@@ -29,8 +36,10 @@ namespace UniKaruta.Scripts.Network
         [Networked, Capacity(PlayerRegistry.MaxPlayers)]
         public NetworkArray<int> PlayerLockoutUntilTick { get; }
 
+        private PlayerRegistry _playerRegistry;
         private ChangeDetector _changeDetector;
 
+        public event Action<MatchPhase> PhaseChanged;
         public event Action<int> ReadingCueFired;
         public event Action<int, int> PlayerScoreChanged;
         public event Action<int, bool> PlayerPenaltyChanged;
@@ -40,6 +49,7 @@ namespace UniKaruta.Scripts.Network
 
         public override void Spawned()
         {
+            _playerRegistry = GetComponent<PlayerRegistry>();
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
             if (Object.HasStateAuthority)
             {
@@ -54,6 +64,9 @@ namespace UniKaruta.Scripts.Network
             {
                 switch (propertyName)
                 {
+                    case nameof(Phase):
+                        PhaseChanged?.Invoke(Phase);
+                        break;
                     case nameof(PlayerScores):
                     {
                         var reader = GetArrayReader<int>(nameof(PlayerScores));
@@ -105,6 +118,8 @@ namespace UniKaruta.Scripts.Network
         [Rpc(RpcSources.All, RpcTargets.StateAuthority, TickAligned = false)]
         public void RpcTakeCard(int cardId, RpcInfo info = default)
         {
+            if (Phase != MatchPhase.Reading) return;
+
             var player = info.Source;
             var playerIndex = player.AsIndex;
             if (playerIndex >= PlayerRegistry.MaxPlayers)
@@ -149,8 +164,20 @@ namespace UniKaruta.Scripts.Network
 
             if (!Object.HasStateAuthority) return;
 
-            if (CurrentTargetCardId < 0 && CardCount > 0)
-                AdvanceToNextPhrase();
+            switch (Phase)
+            {
+                case MatchPhase.WaitingForPlayers when !_playerRegistry.IsBelowMinimumPlayers:
+                    CountdownTimer = TickTimer.CreateFromSeconds(Runner, CountdownDurationSeconds);
+                    Phase = MatchPhase.Countdown;
+                    break;
+                case MatchPhase.Countdown when CountdownTimer.Expired(Runner):
+                    Phase = MatchPhase.Reading;
+                    AdvanceToNextPhrase();
+                    break;
+                case MatchPhase.Reading when CurrentTargetCardId < 0:
+                    Phase = MatchPhase.Finished;
+                    break;
+            }
         }
     }
 }
